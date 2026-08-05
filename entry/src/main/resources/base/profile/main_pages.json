@@ -1,0 +1,12 @@
+{
+  "src": [
+    "pages/LoginPage",
+    "pages/RegisterPage",
+    "pages/CalendarPage",
+    "pages/ActivityDetailPage",
+    "pages/FriendPage",
+    "pages/PrivateChatPage",
+    "pages/GroupChatPage",
+    "pages/ProfilePage"
+  ]
+}
