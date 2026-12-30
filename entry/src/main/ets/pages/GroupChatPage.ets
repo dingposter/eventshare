@@ -4,6 +4,7 @@ import { LocalStorageService } from '../services/LocalStorageService';
 import { GlobalState } from '../common/GlobalState';
 import { GroupMessageModel, ActivityModel, VisibleType, FriendStatus } from '../models/UserModel';
 import { UserModel } from '../models/UserModel';
+import { MessageDataSource } from '../common/MessageDataSource';
 import { UUIDUtil } from '../utils/UUIDUtil';
 
 @Entry
@@ -12,7 +13,7 @@ struct GroupChatPage {
   @State activityId: string = '';
   @State activity: ActivityModel | null = null;
   @State currentUser: UserModel | null = null;
-  @State messages: GroupMessageModel[] = [];
+  private messages: MessageDataSource<GroupMessageModel> = new MessageDataSource<GroupMessageModel>();
   @State inputMessage: string = '';
   @State isLoading: boolean = false;
   @State friendIds: string[] = [];
@@ -101,9 +102,10 @@ struct GroupChatPage {
     const storage = await LocalStorageService.getInstance();
     const allMessages = await storage.getGroupMessages();
     
-    this.messages = allMessages
+    const messages: GroupMessageModel[] = allMessages
       .filter(m => m.activityId === this.activityId)
       .sort((a, b) => a.sendTime - b.sendTime);
+    this.messages.reload(messages);
   }
   
   async handleSend(): Promise<void> {
@@ -127,7 +129,7 @@ struct GroupChatPage {
       allMessages.push(newMessage);
       await storage.saveGroupMessages(allMessages);
       
-      this.messages.push(newMessage);
+      this.messages.append(newMessage);
       this.inputMessage = '';
     } catch (error) {
       promptAction.showToast({ message: '发送失败' });
@@ -180,7 +182,7 @@ struct GroupChatPage {
       
       // 消息列表
       List() {
-        ForEach(this.messages, (message: GroupMessageModel) => {
+        LazyForEach(this.messages, (message: GroupMessageModel) => {
           ListItem() {
             if (message.userId === this.currentUser?.id) {
               // 自己的消息（右侧）
@@ -233,7 +235,7 @@ struct GroupChatPage {
           }
           .width('100%')
           .margin({ bottom: 15 })
-        })
+        }, (message: GroupMessageModel): string => message.id)
       }
       .width('100%')
       .layoutWeight(1)

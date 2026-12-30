@@ -4,6 +4,7 @@ import { LocalStorageService } from '../services/LocalStorageService';
 import { GlobalState } from '../common/GlobalState';
 import { PrivateMessageModel, FriendStatus } from '../models/UserModel';
 import { UserModel } from '../models/UserModel';
+import { MessageDataSource } from '../common/MessageDataSource';
 import { UUIDUtil } from '../utils/UUIDUtil';
 
 @Entry
@@ -12,7 +13,7 @@ struct PrivateChatPage {
   @State friendId: string = '';
   @State friend: UserModel | null = null;
   @State currentUser: UserModel | null = null;
-  @State messages: PrivateMessageModel[] = [];
+  private messages: MessageDataSource<PrivateMessageModel> = new MessageDataSource<PrivateMessageModel>();
   @State inputMessage: string = '';
   @State isLoading: boolean = false;
   
@@ -59,12 +60,13 @@ struct PrivateChatPage {
     const allMessages = await storage.getPrivateMessages();
     
     // 获取当前会话的消息
-    this.messages = allMessages
+    const messages: PrivateMessageModel[] = allMessages
       .filter(m => 
         (m.fromUserId === this.currentUser?.id && m.toUserId === this.friendId) ||
         (m.fromUserId === this.friendId && m.toUserId === this.currentUser?.id)
       )
       .sort((a, b) => a.sendTime - b.sendTime);
+    this.messages.reload(messages);
     
     // 标记消息为已读
     const unreadMessages = allMessages.filter(m => 
@@ -101,7 +103,7 @@ struct PrivateChatPage {
       allMessages.push(newMessage);
       await storage.savePrivateMessages(allMessages);
       
-      this.messages.push(newMessage);
+      this.messages.append(newMessage);
       this.inputMessage = '';
     } catch (error) {
       promptAction.showToast({ message: '发送失败' });
@@ -144,7 +146,7 @@ struct PrivateChatPage {
       
       // 消息列表
       List() {
-        ForEach(this.messages, (message: PrivateMessageModel) => {
+        LazyForEach(this.messages, (message: PrivateMessageModel) => {
           ListItem() {
             if (message.fromUserId === this.currentUser?.id) {
               // 发送的消息（右侧）
@@ -192,7 +194,7 @@ struct PrivateChatPage {
           }
           .width('100%')
           .margin({ bottom: 15 })
-        })
+        }, (message: PrivateMessageModel): string => message.id)
       }
       .width('100%')
       .layoutWeight(1)
